@@ -8,20 +8,19 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
-        with:
-          node-version: "26"
-          cache: "npm"
-          cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm run build --if-present
-      - run: npm test --if-present
+      - name: docker up
+        run: docker compose up -d
+      - name: install, lint, build, test
+        run: |
+          docker compose exec -T node sh -c "cd app && npm ci"
+          docker compose exec -T node sh -c "cd app && npm run lint --if-present"
+          docker compose exec -T node sh -c "cd app && npm run build --if-present"
+          docker compose exec -T node sh -c "cd app && npm test --if-present"
+      - name: clean
+        if: always()
+        run: docker compose down
 
   renovate:
     runs-on: ubuntu-latest
